@@ -1,6 +1,6 @@
 // Home HQ card — a Home Assistant port of wesbos/photo-frame-dashboard.
 // One card, several screens (view: today | chores | shopping | photos | music | embed), all on a 1280x800 stage scaled to fit.
-const HQ_VERSION = '1.9.3';
+const HQ_VERSION = '1.9.4';
 const ICONS = {
   home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
   bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
@@ -199,7 +199,7 @@ button.card:active,.h-hero:active,.h-photo:active{transform:scale(.985)}
 .h-hero-count{font-size:150px;line-height:.78;letter-spacing:-.04em;text-align:right;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;flex:none}
 .h-hero-count small{font-size:22px;letter-spacing:.1em;text-transform:uppercase;font-stretch:80%;margin-top:10px}
 .h-hero--empty{background:var(--ink);color:var(--paper);flex-direction:column;justify-content:center}
-.h-hero--empty .h-hero-title{white-space:normal;font-size:56px}
+.h-hero--empty .h-hero-title{white-space:normal;font-size:56px;line-height:1.1;overflow:visible;margin:10px 0 16px}
 .h-hero--empty i{font-style:italic}
 .h-lanes{display:grid;grid-template-columns:repeat(var(--lanes,4),1fr);gap:12px;min-height:0;overflow:hidden}
 .h-lane{display:flex;flex-direction:column;gap:6px;min-width:0;border-top:6px solid var(--c);padding-top:10px}
