@@ -612,6 +612,7 @@ button.ml-row:active{background:var(--paper-2)}
 .ml-date .num{font-size:52px;line-height:.9;min-width:48px;text-align:right}
 .ml-what{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .ml-what b{font-size:34px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml-what b.is-long{font-size:26px;line-height:1.08;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ml-what small{font-size:17px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ml-row.is-open .num,.ml-row.is-open .ml-what b{color:var(--mute)}
 .ml-row.is-open .ml-what b{font-style:italic;font-size:28px}
@@ -1763,7 +1764,8 @@ class HomeHQCard extends HTMLElement {
     return Array.from({ length: 7 }, (_, i) => {
       const d = addDays(dayStart(n), i), all = plan.filter(e => e.date === isoDay(d)), of = (...t) => t.flatMap(k => all.filter(e => e.type === k));
       const dinner = of('dinner');
-      return { d, i, dinner, all: [...dinner, ...of('side', 'dessert', 'drink', 'breakfast', 'lunch', 'snack')], sides: of('side', 'dessert', 'drink'), other: of('breakfast', 'lunch', 'snack') };
+      // Only a day with something more to read opens: a recipe, or a note with text.
+      return { d, i, dinner, all: [...dinner, ...of('side', 'dessert', 'drink', 'breakfast', 'lunch', 'snack')], tap: all.some(e => e.recipe || e.text), sides: of('side', 'dessert', 'drink'), other: of('breakfast', 'lunch', 'snack') };
     });
   }
   _mlExtras(x) {
@@ -1788,24 +1790,24 @@ class HomeHQCard extends HTMLElement {
     if (!main) {
       const next = days.find(y => y.dinner.length), head = set ? 'Nothing planned<br><i>for tonight.</i>' : 'Nothing planned yet.<br><i>What sounds good?</i>';
       const say = next ? `Next up is <b>${esc(next.dinner[0].name)}</b> ${next.i === 1 ? 'tomorrow' : 'on ' + DAYS[next.d.getDay()]}.` : 'Dinners you plan in Mealie show up here.';
-      const tag = x.all.length ? 'button' : 'div';
-      return `<${tag} class="ml-hero is-empty"${x.all.length ? ' data-ml="0"' : ''}><div class="ml-hero-t"><div class="label">${label}</div><h2 class="serif is-long">${head}</h2><p>${say}</p>${extras.map(t => `<div class="ml-with">${esc(t)}</div>`).join('')}</div></${tag}>`;
+      const tag = x.tap ? 'button' : 'div';
+      return `<${tag} class="ml-hero is-empty"${x.tap ? ' data-ml="0"' : ''}><div class="ml-hero-t"><div class="label">${label}</div><h2 class="serif is-long">${head}</h2><p>${say}</p>${extras.map(t => `<div class="ml-with">${esc(t)}</div>`).join('')}</div></${tag}>`;
     }
-    const name = x.dinner.map(e => e.name).join(' + '), pic = main.pic && main.pic !== this._ml.noPic ? main.pic : '';
+    const tag = x.tap ? 'button' : 'div', name = x.dinner.map(e => e.name).join(' + '), pic = main.pic && main.pic !== this._ml.noPic ? main.pic : '';
     const foot = `${main.time ? `<span>${icon('clock', 22)}${esc(main.time)}</span>` : ''}${main.serves ? `<span>${icon('people', 22)}Serves ${main.serves}</span>` : ''}${x.all.some(e => e.recipe) ? `<span class="pill">${icon('fork', 20)}Recipe</span>` : ''}`;
-    return `<button class="ml-hero${pic ? ' has-pic' : ''}" data-ml="0">${pic ? `<div class="ml-pic"><img src="${esc(pic)}" alt=""></div>` : ''}<div class="ml-hero-t"><div class="label">${label}</div><h2 class="serif${name.length > 24 ? ' is-long' : ''}">${esc(name)}</h2>
-      ${main.text ? `<p>${esc(main.text)}</p>` : ''}${extras.map(t => `<div class="ml-with">${esc(t)}</div>`).join('')}${foot ? `<div class="ml-foot">${foot}</div>` : ''}</div></button>`;
+    return `<${tag} class="ml-hero${pic ? ' has-pic' : ''}"${x.tap ? ' data-ml="0"' : ''}>${pic ? `<div class="ml-pic"><img src="${esc(pic)}" alt=""></div>` : ''}<div class="ml-hero-t"><div class="label">${label}</div><h2 class="serif${name.length > 24 ? ' is-long' : ''}">${esc(name)}</h2>
+      ${main.text ? `<p>${esc(main.text)}</p>` : ''}${extras.map(t => `<div class="ml-with">${esc(t)}</div>`).join('')}${foot ? `<div class="ml-foot">${foot}</div>` : ''}</div></${tag}>`;
   }
   _mlRow(x) {
-    const main = x.dinner[0], tag = x.all.length ? 'button' : 'div', extras = this._mlExtras(x);
+    const main = x.dinner[0], tag = x.tap ? 'button' : 'div', extras = this._mlExtras(x), name = x.dinner.map(e => e.name).join(' + ') || 'Nothing planned';
     const sub = extras.length ? extras.join(' · ') : main && main.text ? main.text.split('\n')[0] : '';
-    return `<${tag} class="ml-row${main ? '' : ' is-open'}"${x.all.length ? ` data-ml="${x.i}"` : ''}><span class="ml-date"><b class="num">${x.d.getDate()}</b><span class="label">${DAYS[x.d.getDay()].slice(0, 3)}</span></span>
-      <span class="ml-what"><b class="serif">${main ? esc(x.dinner.map(e => e.name).join(' + ')) : 'Nothing planned'}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${main && main.time ? `<span class="ml-time">${icon('clock', 18)}${esc(main.time)}</span>` : ''}${x.all.length ? icon('right', 24) : ''}</${tag}>`;
+    return `<${tag} class="ml-row${main ? '' : ' is-open'}"${x.tap ? ` data-ml="${x.i}"` : ''}><span class="ml-date"><b class="num">${x.d.getDate()}</b><span class="label">${DAYS[x.d.getDay()].slice(0, 3)}</span></span>
+      <span class="ml-what"><b class="serif${name.length > 30 ? ' is-long' : ''}">${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${main && main.time ? `<span class="ml-time">${icon('clock', 18)}${esc(main.time)}</span>` : ''}${x.tap ? icon('right', 24) : ''}</${tag}>`;
   }
   _mlClick(t) {
     const k = t.dataset.ml;
     if (k === 'retry') { this._ml.error = null; this._paint(); return this._fetchMeals(); }
-    const day = this._ml.days[+k]; if (!day || !day.all.length) return;
+    const day = this._ml.days[+k]; if (!day || !day.tap) return;
     const o = this._ml.open = { day, id: day.all[0].id };
     this._ml.close = this._sheet('<div class="ml-sheet"></div>', () => {}, () => { if (this._ml.open === o) this._ml.open = null; });
     this._$('.sheet').classList.add('is-wide');
