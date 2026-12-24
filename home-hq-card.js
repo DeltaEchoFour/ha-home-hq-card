@@ -1,6 +1,6 @@
 // Home HQ card — a Home Assistant port of wesbos/photo-frame-dashboard.
-// One card, several screens (view: today | home | chores | shopping | photos | music | embed), all on a 1280x800 stage scaled to fit.
-const HQ_VERSION = '1.10.0';
+// One card, several screens (view: today | home | chores | shopping | meals | photos | music | embed), all on a 1280x800 stage scaled to fit.
+const HQ_VERSION = '1.11.0';
 const ICONS = {
   home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
   bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
@@ -49,6 +49,8 @@ const ICONS = {
   shield: '<path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6z"/>',
   power: '<path d="M12 3v9"/><path d="M6.5 7a8 8 0 1 0 11 0"/>',
   back: '<path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12 9.500l5 5M17 9.500l-5 5"/>',
+  fork: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3"/><path d="M17 21v-7M17 14c-2 0-3-2-3-5s1.300-6 3-6z"/>',
+  people: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6"/><path d="M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.600c2.200.8 3.500 2.700 3.500 5.400"/>',
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'
 };
 const COND = {
@@ -99,6 +101,15 @@ const choreTitle = t => String(t || '').replace(/^\d+\.\s*/, '');
 const choreOrder = t => { const m = /^(\d+)\./.exec(t || ''); return m ? +m[1] : 999; };
 const choreDone = c => c.status === 'completed' || !!c.completed_at || !!c.completed_on;
 const aisleOf = name => { const n = String(name).toLowerCase(); const hit = AISLE_WORDS.find(([, re]) => re.test(n)); return hit ? hit[0] : 'Other'; };
+// Mealie text can hold Markdown or HTML and its times are free text ("45 minutes", "PT1H30M"). Show both plainly.
+const plain = s => String(s == null ? '' : s).replace(/<br\s*\/?>|<\/p>/gi, '\n').replace(/<[a-z/!][^>]*>/gi, '').replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+  .replace(/^\s{0,3}#{1,6}\s+/gm, '').replace(/(\*\*|__)(.+?)\1/g, '$2').replace(/&nbsp;/g, ' ').replace(/&#39;/g, '’').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+const cookTime = (secs, txt) => {
+  if (secs > 0) return mins(secs / 60);
+  const iso = /^P(?:T(?=\d))(?:(\d+)H)?(?:(\d+)M)?(?:\d+S)?$/i.exec(String(txt || '').trim());
+  return iso ? mins((+iso[1] || 0) * 60 + (+iso[2] || 0)) : String(txt || '').trim();
+};
+const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 const CSS = `
@@ -568,6 +579,65 @@ button.card:active,.h-hero:active,.h-photo:active{transform:scale(.985)}
 .hc-pin{height:46px;display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:16px;font-size:19px;color:var(--ink-2)}
 .hc-pin i{width:16px;height:16px;border-radius:50%;background:var(--ink)}
 .hc-pin.is-bad{color:var(--alert);font-weight:800}
+/* ---------------- meals */
+.view--meals{padding:24px}
+.ml{height:100%;display:flex;flex-direction:column}
+.ml .t-head{margin-bottom:16px}
+.ml-days{color:var(--ink-2)}
+.ml-note{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 18px;border-radius:999px;background:#FF9F1C;font-size:17px;font-weight:700}
+.ml-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:22px}
+.ml-hero{display:flex;flex-direction:column;width:100%;height:100%;min-height:0;border-radius:var(--r);overflow:hidden;background:#FFC45C;color:var(--ink);text-align:left}
+button.ml-hero:active{transform:scale(.99)}
+.ml-hero .label{color:rgba(0,0,0,.65)}
+.ml-hero.is-empty{background:var(--ink);color:var(--paper)}
+.ml-hero.is-empty .label{color:rgba(255,255,255,.72)}
+.ml-pic{flex:1 1 0;min-height:0;position:relative;background:rgba(0,0,0,.08)}
+.ml-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ml-hero-t{flex:none;display:flex;flex-direction:column;padding:26px 28px;min-height:0}
+.ml-hero:not(.has-pic) .ml-hero-t{flex:1}
+.ml-hero h2{font-size:76px;line-height:.98;margin:12px 0 0;padding-bottom:.06em;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ml-hero h2.is-long{font-size:54px;line-height:1.02}
+.ml-hero.has-pic h2{font-size:48px;line-height:1.02;-webkit-line-clamp:3}
+.ml-hero h2 i{font-style:italic}
+.ml-hero p{font-size:20px;line-height:1.35;margin-top:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.ml-hero.has-pic p{-webkit-line-clamp:2}
+.ml-with{font-size:20px;font-weight:700;margin-top:14px;line-height:1.3}
+.ml-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin-top:auto;padding-top:20px;font-size:18px;font-weight:700}
+.ml-foot span{display:inline-flex;align-items:center;gap:8px}
+.ml-foot .pill{margin-left:auto}
+.ml-list{min-height:0;display:grid;grid-template-rows:repeat(6,minmax(0,1fr));border-top:3px solid var(--ink)}
+.ml-row{display:flex;align-items:center;gap:20px;width:100%;min-width:0;min-height:0;overflow:hidden;padding:0 8px 0 4px;border-bottom:1px solid var(--line);text-align:left}
+button.ml-row:active{background:var(--paper-2)}
+.ml-date{flex:none;width:112px;display:flex;align-items:center;gap:12px}
+.ml-date .num{font-size:52px;line-height:.9;min-width:48px;text-align:right}
+.ml-what{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.ml-what b{font-size:34px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml-what b.is-long{font-size:26px;line-height:1.08;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.ml-what small{font-size:17px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml-row.is-open .num,.ml-row.is-open .ml-what b{color:var(--mute)}
+.ml-row.is-open .ml-what b{font-style:italic;font-size:28px}
+.ml-time{flex:none;font-size:17px;font-weight:700;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.ml-row>.i{color:var(--mute)}
+.ml-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.ml-state .serif{font-size:52px;line-height:1.05}
+.ml-state small{font-size:20px;color:var(--mute);max-width:640px;line-height:1.35}
+.sheet.is-wide{width:1000px;max-height:744px;overflow:hidden;display:flex;flex-direction:column}
+.ml-sheet{display:flex;flex-direction:column;min-height:0;padding:30px 36px 0}
+.ml-sheet .sheet-h{margin:6px 60px 10px 0;font-size:48px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:none;padding-bottom:.06em}
+.ml-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 60px 18px 0;flex:none}
+.ml-tabs button{min-height:48px;padding:0 18px;border-radius:999px;border:2px solid var(--line);font-size:16px;font-weight:700;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ml-tabs button.is-on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.ml-facts{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:18px;font-weight:700;color:var(--ink-2);margin-bottom:14px;flex:none}
+.ml-facts span{display:inline-flex;align-items:center;gap:8px}
+.ml-scroll{min-height:0;overflow-y:auto;scrollbar-width:none;padding-bottom:32px;-webkit-overflow-scrolling:touch}
+.ml-scroll::-webkit-scrollbar{display:none}
+.ml-desc{font-size:20px;line-height:1.4;color:var(--ink-2);margin-bottom:18px;white-space:pre-line}
+.ml-cols{display:grid;grid-template-columns:340px minmax(0,1fr);gap:34px;border-top:3px solid var(--ink);padding-top:16px}
+.ml-ing li{font-size:19px;line-height:1.3;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.ml-ing li.label,.ml-steps li.label{padding:16px 0 6px;border:0;font-size:15px;display:block}
+.ml-steps li{display:flex;gap:16px;font-size:21px;line-height:1.4;padding:0 0 16px;overflow-wrap:anywhere;white-space:pre-line}
+.ml-steps .num{flex:none;width:30px;font-size:30px;line-height:1}
+.ml-wait{font-size:20px;color:var(--mute);padding:20px 0 28px}
 `;
 
 class HomeHQCard extends HTMLElement {
@@ -576,7 +646,8 @@ class HomeHQCard extends HTMLElement {
     if (view === 'embed' && !config.card && !config.ingress) throw new Error('home-hq-card: view embed needs a card (or ingress: an app slug)');
     if (view === 'photos' && !config.album) throw new Error('home-hq-card: view photos needs album (the iCloud Shared Album photos sensor)');
     if (view === 'home' && !(config.rooms || []).some(r => (r.controls || []).length)) throw new Error('home-hq-card: view home needs rooms, each with a list of controls');
-    if (!['shopping', 'embed', 'photos', 'music', 'home'].includes(view) && (!config.people || !config.people.length)) throw new Error('home-hq-card: define at least one entry under people');
+    if (view === 'meals' && !config.mealie_entry) throw new Error('home-hq-card: view meals needs mealie_entry (the config entry id of the Mealie integration)');
+    if (!['shopping', 'embed', 'photos', 'music', 'home', 'meals'].includes(view) && (!config.people || !config.people.length)) throw new Error('home-hq-card: define at least one entry under people');
     this._config = config;
     this._view = view;
     this._people = (config.people || []).map((p, i) => ({
@@ -593,6 +664,7 @@ class HomeHQCard extends HTMLElement {
     this._lists = [].concat(config.lists || (config.shopping ? [{ entity: config.shopping, name: 'Groceries' }] : [])).map(l => (typeof l === 'string' ? { entity: l, name: 'List' } : l));
     this._ui = { routine: null, store: 'all', query: '', drawer: false };
     this._optim = {};
+    this._ml = { plan: null, days: [], error: null, recipes: {}, open: null };
     this._ph = { list: null, sort: 'added', idx: -1, playing: false, sig: '' };
   }
   set hass(hass) {
@@ -656,6 +728,7 @@ class HomeHQCard extends HTMLElement {
     if (this._view === 'photos') { this._mountPhotos(v); return; }
     if (this._view === 'music') { this._mountMusic(v); return; }
     if (this._view === 'home') { this._hcInit(); this._mountHome(v); return; }
+    if (this._view === 'meals') { this._mountMeals(v); return; }
     if (this._view === 'shopping') {
       v.innerHTML = `<div class="shop"><header class="s-head"><div><div class="label">Shared list</div><h1 class="serif">Shopping</h1></div><div class="s-count"></div><div class="seg s-stores"></div></header>
         <div class="s-list"></div><aside class="s-side"><div class="s-add"><label class="s-input-wrap">${icon('plus', 30)}<input class="s-input" placeholder="Add an item…" autocomplete="off" enterkeyhint="done"></label></div><div class="s-suggest"></div></aside></div>`;
@@ -724,7 +797,7 @@ class HomeHQCard extends HTMLElement {
     if (this._hass) { this._fetchAll(); this._fit(); }
     else setTimeout(() => this._hass && this._fetchAll(), 500);
   }
-  disconnectedCallback() { if (this._view === 'home') this._hcLeave(); clearInterval(this._tick); clearInterval(this._slow); clearInterval(this._tileT); clearInterval(this._muT); clearInterval(this._ingT); if (this._ph) { clearTimeout(this._ph.timer); this._ph.playing = false; } }
+  disconnectedCallback() { if (this._view === 'home') this._hcLeave(); if (this._ml && this._ml.close) this._ml.close(); clearInterval(this._tick); clearInterval(this._slow); clearInterval(this._tileT); clearInterval(this._muT); clearInterval(this._ingT); if (this._ph) { clearTimeout(this._ph.timer); this._ph.playing = false; } }
   // Fill from the card's top edge to the bottom of the window, whether or not HA's header is showing.
   _fitHeight() {
     if (this._config && this._config.height) { this.style.height = this._config.height; return; }
@@ -747,7 +820,10 @@ class HomeHQCard extends HTMLElement {
   _minute() {
     const n = new Date(), k = n.getHours() * 60 + n.getMinutes();
     if (k === this._lastMin) return;
-    this._lastMin = k; this._paint();
+    this._lastMin = k;
+    // A new day needs new dates, and an unreachable Mealie is worth another try before the next refresh.
+    if (this._view === 'meals' && (this._ml.error || this._ml.from !== isoDay(n))) this._fetchMeals();
+    this._paint();
   }
   async _ws(domain, service, entity_id, service_data) {
     const r = await this._hass.callWS({ type: 'call_service', domain, service, service_data: service_data || {}, target: { entity_id }, return_response: true });
@@ -760,6 +836,7 @@ class HomeHQCard extends HTMLElement {
     if (this._view === 'photos') { this._fetchPhotos(); return; }
     if (this._view === 'music') { this._fetchMusicLib(); return; }
     if (this._view === 'home') return;
+    if (this._view === 'meals') { this._fetchMeals(); return; }
     this._fetchShopping();
   }
   async _fetchEvents() {
@@ -1652,6 +1729,121 @@ class HomeHQCard extends HTMLElement {
   }
   _hcLeave() { if (!this._hc) return; this._hcEnd(); this._hcClosePad(); this._hc.pin = ''; this._hc.room = this._hc.first; this._paint(); }
   // ---------------------------------------------------------------- toasts + sheets
+  // ---------------------------------------------------------------- meals screen (Mealie meal plan)
+  _mountMeals(v) {
+    v.classList.add('view--meals');
+    v.innerHTML = '<div class="ml"><header class="t-head"></header><div class="ml-body"></div></div>';
+    // A recipe photo that won't load leaves the plain tile behind.
+    this._root.addEventListener('error', e => { const pic = e.target.closest && e.target.closest('.ml-pic'); if (!pic) return; this._ml.noPic = e.target.getAttribute('src'); this._paint(); }, true);
+  }
+  async _fetchMeals() {
+    if (!this._hass || this._ml.loading) return;
+    this._ml.loading = true;
+    const from = dayStart(new Date()), start = isoDay(from), end = isoDay(addDays(from, 6));
+    try {
+      const r = await this._hass.callWS({ type: 'call_service', domain: 'mealie', service: 'get_mealplan', service_data: { config_entry_id: this._config.mealie_entry, start_date: start, end_date: end }, return_response: true });
+      this._ml.plan = ((r.response || {}).mealplan || []).map(m => this._mlEntry(m));
+      this._ml.from = start; this._ml.error = null; this._ml.recipes = {};
+    } catch (err) {
+      this._ml.error = (err && err.message) || String(err);
+      console.warn('home-hq-card: meal plan fetch failed', err);
+    } finally { this._ml.loading = false; this._paint(); }
+  }
+  // A plan entry is a recipe, or a note with a title and some text.
+  _mlEntry(m) {
+    const r = m.recipe;
+    return {
+      id: String(m.mealplan_id), type: m.entry_type, date: String(m.mealplan_date).slice(0, 10), recipe: r ? r.recipe_id : null,
+      name: plain(r ? r.name : m.title || m.description) || 'Something', text: plain(r ? r.description : m.title ? m.description : ''),
+      time: r ? cookTime(r.total_time_seconds, r.total_time) : '', serves: r && r.recipe_servings > 0 ? +(+r.recipe_servings).toFixed(1) : 0,
+      pic: r && r.image && this._config.mealie_url ? `${String(this._config.mealie_url).replace(/\/+$/, '')}/api/media/recipes/${encodeURIComponent(r.recipe_id)}/images/min-original.webp?version=${encodeURIComponent(r.image)}` : ''
+    };
+  }
+  _mlDays(n) {
+    const plan = this._ml.plan || [];
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = addDays(dayStart(n), i), all = plan.filter(e => e.date === isoDay(d)), of = (...t) => t.flatMap(k => all.filter(e => e.type === k));
+      const dinner = of('dinner');
+      // Only a day with something more to read opens: a recipe, or a note with text.
+      return { d, i, dinner, all: [...dinner, ...of('side', 'dessert', 'drink', 'breakfast', 'lunch', 'snack')], tap: all.some(e => e.recipe || e.text), sides: of('side', 'dessert', 'drink'), other: of('breakfast', 'lunch', 'snack') };
+    });
+  }
+  _mlExtras(x) {
+    const names = l => l.map(e => e.name).join(', ');
+    return [x.sides.length ? (x.dinner.length ? 'With ' : '') + names(x.sides) : '', ...x.other.map(e => cap1(e.type) + ': ' + e.name)].filter(Boolean);
+  }
+  _paintMeals() {
+    if (!this._$('.ml-body')) return;
+    const n = new Date(), ml = this._ml, days = ml.days = this._mlDays(n), a = days[0].d, b = days[6].d, set = days.filter(x => x.dinner.length).length;
+    const mon = d => MONTHS[d.getMonth()].slice(0, 3);
+    this._hcHtml('.ml .t-head', `<div class="t-title"><div class="label ml-days">${mon(a)} ${a.getDate()} – ${a.getMonth() === b.getMonth() ? '' : mon(b) + ' '}${b.getDate()}</div><h1 class="serif">Meals</h1></div>
+      ${ml.plan && ml.error ? `<div class="ml-note">${icon('bolt', 20)}Can’t reach Mealie, so this may be out of date</div>` : ''}
+      ${ml.plan ? `<div class="t-progress"><b class="num">${set}<small>/7</small></b><span class="label">dinners<br>planned</span></div>` : ''}`);
+    if (!ml.plan) {
+      return this._hcHtml('.ml-body', ml.error ? `<div class="ml-state" style="grid-column:1/-1"><span class="serif">Can’t reach Mealie</span><small>${esc(ml.error)}</small><button class="btn" data-ml="retry">${icon('refresh', 22)}Try again</button></div>`
+        : '<div class="ml-state" style="grid-column:1/-1"><span class="serif">Loading the week…</span></div>');
+    }
+    this._hcHtml('.ml-body', this._mlHero(days, set) + `<div class="ml-list">${days.slice(1).map(x => this._mlRow(x)).join('')}</div>`);
+  }
+  _mlHero(days, set) {
+    const x = days[0], main = x.dinner[0], extras = this._mlExtras(x), label = `Tonight · ${DAYS[x.d.getDay()]}`;
+    if (!main) {
+      const next = days.find(y => y.dinner.length), head = set ? 'Nothing planned<br><i>for tonight.</i>' : 'Nothing planned yet.<br><i>What sounds good?</i>';
+      const say = next ? `Next up is <b>${esc(next.dinner[0].name)}</b> ${next.i === 1 ? 'tomorrow' : 'on ' + DAYS[next.d.getDay()]}.` : 'Dinners you plan in Mealie show up here.';
+      const tag = x.tap ? 'button' : 'div';
+      return `<${tag} class="ml-hero is-empty"${x.tap ? ' data-ml="0"' : ''}><div class="ml-hero-t"><div class="label">${label}</div><h2 class="serif is-long">${head}</h2><p>${say}</p>${extras.map(t => `<div class="ml-with">${esc(t)}</div>`).join('')}</div></${tag}>`;
+    }
+    const tag = x.tap ? 'button' : 'div', name = x.dinner.map(e => e.name).join(' + '), pic = main.pic && main.pic !== this._ml.noPic ? main.pic : '';
+    const foot = `${main.time ? `<span>${icon('clock', 22)}${esc(main.time)}</span>` : ''}${main.serves ? `<span>${icon('people', 22)}Serves ${main.serves}</span>` : ''}${x.all.some(e => e.recipe) ? `<span class="pill">${icon('fork', 20)}Recipe</span>` : ''}`;
+    return `<${tag} class="ml-hero${pic ? ' has-pic' : ''}"${x.tap ? ' data-ml="0"' : ''}>${pic ? `<div class="ml-pic"><img src="${esc(pic)}" alt=""></div>` : ''}<div class="ml-hero-t"><div class="label">${label}</div><h2 class="serif${name.length > 24 ? ' is-long' : ''}">${esc(name)}</h2>
+      ${main.text ? `<p>${esc(main.text)}</p>` : ''}${extras.map(t => `<div class="ml-with">${esc(t)}</div>`).join('')}${foot ? `<div class="ml-foot">${foot}</div>` : ''}</div></${tag}>`;
+  }
+  _mlRow(x) {
+    const main = x.dinner[0], tag = x.tap ? 'button' : 'div', extras = this._mlExtras(x), name = x.dinner.map(e => e.name).join(' + ') || 'Nothing planned';
+    const sub = extras.length ? extras.join(' · ') : main && main.text ? main.text.split('\n')[0] : '';
+    return `<${tag} class="ml-row${main ? '' : ' is-open'}"${x.tap ? ` data-ml="${x.i}"` : ''}><span class="ml-date"><b class="num">${x.d.getDate()}</b><span class="label">${DAYS[x.d.getDay()].slice(0, 3)}</span></span>
+      <span class="ml-what"><b class="serif${name.length > 30 ? ' is-long' : ''}">${esc(name)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span>${main && main.time ? `<span class="ml-time">${icon('clock', 18)}${esc(main.time)}</span>` : ''}${x.tap ? icon('right', 24) : ''}</${tag}>`;
+  }
+  _mlClick(t) {
+    const k = t.dataset.ml;
+    if (k === 'retry') { this._ml.error = null; this._paint(); return this._fetchMeals(); }
+    const day = this._ml.days[+k]; if (!day || !day.tap) return;
+    const o = this._ml.open = { day, id: day.all[0].id };
+    this._ml.close = this._sheet('<div class="ml-sheet"></div>', () => {}, () => { if (this._ml.open === o) this._ml.open = null; });
+    this._$('.sheet').classList.add('is-wide');
+    this._$('.ml-sheet').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b && this._ml.open === o) { o.id = b.dataset.tab; this._mlShow(o); } });
+    this._mlShow(o);
+  }
+  async _mlShow(o) {
+    const e = o.day.all.find(m => m.id === o.id), cache = this._ml.recipes; let rec = e.recipe && cache[e.recipe], err = null;
+    this._mlSheet(o, e, rec, null);
+    if (!e.recipe || rec) return;
+    try {
+      const r = await this._hass.callWS({ type: 'call_service', domain: 'mealie', service: 'get_recipe', service_data: { config_entry_id: this._config.mealie_entry, recipe_id: e.recipe }, return_response: true });
+      rec = (r.response || {}).recipe;
+      if (!rec) throw new Error('Mealie sent no recipe'); cache[e.recipe] = rec;
+    } catch (x) { err = (x && x.message) || String(x); console.warn('home-hq-card: recipe fetch failed', x); }
+    // Only draw it if this sheet is still open on the same dish.
+    if (this._ml.open === o && o.id === e.id) this._mlSheet(o, e, rec, err);
+  }
+  _mlSheet(o, e, rec, err) {
+    const el = this._$('.ml-sheet'); if (!el) return;
+    const when = o.day.i === 0 ? (e.type === 'dinner' ? 'Tonight' : 'Today') : DAYS[o.day.d.getDay()], facts = [];
+    if (e.time) facts.push([icon('clock', 22), e.time]);
+    if (e.serves) facts.push([icon('people', 22), 'Serves ' + e.serves]);
+    let body = '';
+    if (rec) {
+      const ing = (rec.ingredients || []).map(g => (g.title ? `<li class="label">${esc(plain(g.title))}</li>` : '') + (plain(g.display || g.note) ? `<li>${esc(plain(g.display || g.note))}</li>` : '')).join('');
+      let k = 0;
+      const steps = (rec.instructions || []).map(s => { const t = plain(s.text); return (s.title ? `<li class="label">${esc(plain(s.title))}</li>` : '') + (t ? `<li><b class="num">${++k}</b><span>${esc(t)}</span></li>` : ''); }).join('');
+      body = `<div class="ml-cols"><div><div class="label">Ingredients</div><ul class="ml-ing">${ing || '<li>None listed</li>'}</ul></div><div><div class="label" style="margin-bottom:14px">Steps</div><ul class="ml-steps">${steps || '<li>None listed</li>'}</ul></div></div>`;
+    } else if (err) body = `<div class="ml-wait">Couldn’t open the recipe · ${esc(err)}</div>`;
+    else if (e.recipe) body = '<div class="ml-wait">Opening the recipe…</div>';
+    else if (!e.text) body = '<div class="ml-wait">No recipe attached to this one.</div>';
+    el.innerHTML = `${o.day.all.length > 1 ? `<div class="ml-tabs">${o.day.all.map(m => `<button class="${m.id === e.id ? 'is-on' : ''}" data-tab="${esc(m.id)}">${esc(m.name)}</button>`).join('')}</div>` : ''}
+      <div class="label">${esc(when)} · ${esc(cap1(e.type))}</div><h2 class="sheet-h serif">${esc(e.name)}</h2>${facts.length ? `<div class="ml-facts">${facts.map(([i, t]) => `<span>${i}${esc(t)}</span>`).join('')}</div>` : ''}
+      <div class="ml-scroll">${e.text ? `<p class="ml-desc">${esc(e.text)}</p>` : ''}${body}</div>`;
+  }
   _toast(html, opts = {}) {
     const box = this._$('.toasts'); if (!box) return;
     clearTimeout(this._toastT);
@@ -1687,6 +1879,7 @@ class HomeHQCard extends HTMLElement {
     this._lastX = e.clientX;
     if (this._view === 'music' && t.closest('.music')) return this._muClick(t);
     if (this._view === 'home' && (x = t.closest('[data-hc]'))) return this._hcClick(x);
+    if (this._view === 'meals' && (x = t.closest('[data-ml]'))) return this._mlClick(x);
     if ((x = t.closest('[data-ph]'))) return this._openPhoto(+x.dataset.ph);
     if ((x = t.closest('[data-pv]'))) return this._photoAct(x.dataset.pv);
     if ((x = t.closest('[data-psort]'))) { this._ph.sort = x.dataset.psort; this._paintPhotoGrid(); return this._paintPhotoHead(); }
@@ -1710,6 +1903,7 @@ class HomeHQCard extends HTMLElement {
     if (this._view === 'photos') return this._paintPhotoHead();
     if (this._view === 'music') return this._paintMusic();
     if (this._view === 'home') return this._paintHome();
+    if (this._view === 'meals') return this._paintMeals();
     if (this._view === 'chores') return this._paintChores();
     if (this._view === 'shopping') { this._paintShopHead(); this._paintList(); this._paintSuggest(); return; }
     const $ = this._$;
