@@ -1,6 +1,6 @@
 // Home HQ card — a Home Assistant port of wesbos/photo-frame-dashboard.
-// One card, several screens (view: today | chores | shopping | photos | music | embed), all on a 1280x800 stage scaled to fit.
-const HQ_VERSION = '1.9.4';
+// One card, several screens (view: today | home | chores | shopping | photos | music | embed), all on a 1280x800 stage scaled to fit.
+const HQ_VERSION = '1.10.0';
 const ICONS = {
   home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
   bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>',
@@ -41,6 +41,14 @@ const ICONS = {
   music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
   open: '<path d="M14 4h6v6"/><path d="M10 14L20 4"/><path d="M20 14v6H4V4h6"/>',
   refresh: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>',
+  minus: '<path d="M5 12h14"/>',
+  tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8"/>',
+  fan: '<circle cx="12" cy="12" r="1.6"/><ellipse cx="12" cy="6.2" rx="2.9" ry="4"/><ellipse cx="12" cy="6.2" rx="2.9" ry="4" transform="rotate(120 12 12)"/><ellipse cx="12" cy="6.2" rx="2.9" ry="4" transform="rotate(240 12 12)"/>',
+  blinds: '<path d="M3 4h18M5 8h14M5 12h14M5 16h14M12 16v4"/><circle cx="12" cy="21" r=".8"/>',
+  garage: '<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-9h10v9M7 15h10M7 18h10"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.2 7.7-8 9-4.8-1.3-8-4.5-8-9V6z"/>',
+  power: '<path d="M12 3v9"/><path d="M6.5 7a8 8 0 1 0 11 0"/>',
+  back: '<path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12 9.500l5 5M17 9.500l-5 5"/>',
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>'
 };
 const COND = {
@@ -457,6 +465,109 @@ button.card:active,.h-hero:active,.h-photo:active{transform:scale(.985)}
 .mu-ed-row b{font-size:20px}
 .mu-ed-row small{font-size:14px;color:var(--mute)}
 .mu-ed-row:not(.is-on) b{color:var(--mute)}
+/* ---------------- home controls */
+.view--home{padding:24px}
+.hc{height:100%;display:grid;grid-template-columns:228px minmax(0,1fr) 326px;gap:22px}
+.hc-nav{display:flex;flex-direction:column;gap:12px;min-height:0}
+.hc-sum{flex:none;min-height:104px;padding:14px 16px;border-radius:var(--r);background:var(--card);display:flex;flex-direction:column}
+.hc-sum:active{transform:scale(.97)}
+.hc-sum b{font-size:44px;line-height:.95;margin-top:4px}
+.hc-sum b small{font-family:var(--sans);font-size:16px;font-weight:600;font-stretch:100%;letter-spacing:0;margin-left:6px;color:var(--ink-2)}
+.hc-sum.is-on{background:#FFC45C}.hc-sum.is-on .label{color:rgba(0,0,0,.6)}
+.hc-rooms{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:4px}
+.hc-rooms::-webkit-scrollbar{display:none}
+.hc-room{flex:1 0 56px;max-height:74px;padding:0 12px 0 14px;border-radius:14px;display:flex;align-items:center;gap:8px;width:100%}
+.hc-room b{flex:1;min-width:0;font-size:19px;font-weight:700;line-height:1.05}
+.hc-room small{flex:none;font-size:14px;font-weight:800;font-stretch:80%;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.hc-room small.is-lit{padding:5px 9px;border-radius:999px;background:#FFC45C;color:#111}
+.hc-room small.is-warn{padding:5px 9px;border-radius:999px;background:#FF9F1C;color:#111}
+.hc-room:active{background:var(--paper-2)}
+.hc-room.is-sel{background:var(--ink);color:var(--paper)}
+.hc-room.is-sel small:not(.is-lit):not(.is-warn){color:rgba(255,255,255,.7)}
+.hc-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.hc-head{flex:none;min-height:82px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-bottom:12px;border-bottom:3px solid var(--ink);margin-bottom:14px}
+.hc-head h1{font-size:60px;line-height:1;white-space:nowrap}
+.hc-head h1.is-long{font-size:46px}
+.hc-head .btn{min-height:56px;padding:0 20px;font-size:16px;flex:none;white-space:nowrap}
+.hc-grid{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(132px,164px);align-content:start;gap:10px}
+.hc-grid::-webkit-scrollbar{display:none}
+.tile{position:relative;overflow:hidden;min-height:124px;padding:14px 16px;border-radius:18px;background:var(--card);display:flex;flex-direction:column;justify-content:space-between;touch-action:pan-y;width:100%}
+.tile[data-hold],.hc-arm{touch-action:none}
+.tile:active{transform:scale(.98)}
+.tile-fill{position:absolute;left:0;top:0;bottom:0;width:var(--lvl,0%);background:#FFC45C}
+.tile-icon,.tile-name,.tile-state{position:relative;z-index:1}
+.tile-icon{color:var(--mute)}
+.tile-icon ha-icon{--mdc-icon-size:28px;display:block}
+.tile-name{font-size:18px;font-weight:700;line-height:1.1;margin-top:auto;padding-top:6px}
+.tile-state{min-height:28px;font-size:19px;font-weight:800;margin-top:4px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-state.num{font-size:28px;line-height:1;color:var(--ink-2)}
+.tile-state small{display:block;font-family:var(--sans);font-size:13px;font-weight:700;font-stretch:100%;color:var(--mute);letter-spacing:.03em;text-transform:uppercase;margin-top:3px;overflow:hidden;text-overflow:ellipsis}
+.tile.is-idle .tile-state{color:var(--mute)}
+.tile.is-on{background:#FFF1D0}.tile.is-on .tile-icon{color:var(--ink)}
+.tile--fan .tile-fill{background:#9FDCCB}.tile--fan.is-on{background:#DDF3EC}
+.tile--blind .tile-fill{background:#BFD6F2}.tile--blind.is-on{background:#E4EEFA}
+.tile--tv.is-on,.tile--switch.is-on{background:#E3DAF7}
+.tile.is-warn{background:#FF9F1C}.tile.is-warn .tile-icon{color:var(--ink)}.tile.is-warn .tile-state small{color:rgba(0,0,0,.65)}
+.tile.is-moving{background:repeating-linear-gradient(-45deg,#FF9F1C 0 14px,#FFB347 14px 28px)}
+.tile.is-off{opacity:.5}
+.tile.is-drag{transform:scale(1.02);box-shadow:0 10px 30px rgba(0,0,0,.15)}
+.pend{position:absolute;right:14px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--ink);z-index:2}
+.hold-ring{position:absolute;right:12px;top:12px;width:40px;height:40px;transform:rotate(-90deg)}
+.hold-ring circle{fill:none;stroke:currentColor;stroke-width:4;stroke-dasharray:107;stroke-dashoffset:107;stroke-linecap:round}
+.is-holding .hold-ring circle{stroke-dashoffset:0;transition:stroke-dashoffset 1s linear}
+.tile.is-holding{background:var(--paper-2)}
+.hc-side{display:flex;flex-direction:column;gap:14px;min-height:0}
+.hc-alarm,.hc-doors{flex:none;background:var(--card);border-radius:var(--r);padding:16px 18px}
+.hc-alarm.is-armed{background:var(--ink);color:#fff}.hc-alarm.is-armed .label{color:rgba(255,255,255,.72)}
+.hc-alarm.is-alert{background:var(--alert);color:#fff}.hc-alarm.is-alert .label{color:rgba(255,255,255,.85)}
+.hc-alarm h2{font-size:38px;line-height:1;margin:6px 0 12px;display:flex;align-items:center;gap:10px}
+.hc-arms{display:flex;gap:8px}
+.hc-arm{position:relative;overflow:hidden;flex:1;min-height:64px;padding:0 14px;border-radius:14px;border:2px solid currentColor;text-align:left;font-size:17px;font-weight:800;font-stretch:80%;letter-spacing:.05em;text-transform:uppercase;line-height:1.1}
+.hc-arm small{display:block;font-size:12px;font-weight:700;letter-spacing:.03em;opacity:.65;margin-top:2px}
+.hc-arm .hold-ring{right:8px;top:10px}
+.hc-arm--full{text-align:center;background:#fff;color:#111;border-color:#fff}
+.hc-arm:active{transform:scale(.98)}
+.hc-climate{flex:none;background:var(--ink);color:#fff;border-radius:var(--r);padding:16px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.th-main{display:flex;align-items:center;justify-content:space-between}
+.th-btn{width:76px;height:76px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.th-btn:active{transform:scale(.92);background:rgba(255,255,255,.25)}
+.th-btn[disabled]{opacity:.25}
+.th-set{text-align:center}
+.th-set .num{font-size:96px;line-height:.82;letter-spacing:-.03em;display:block}
+.th-set .num.is-range{font-size:48px;line-height:1.2}
+.th-set small{font-size:14px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.65}
+.th-now{display:flex;align-items:center;justify-content:space-between;font-size:15px;color:rgba(255,255,255,.75)}
+.th-now b{font-size:21px;color:#fff}
+.th-verb{padding:6px 12px;border-radius:999px;font-size:14px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.15);color:#fff}
+.th-verb--heating{background:#E0560B}.th-verb--cooling{background:#1F6FEB}
+.hc-climate .seg{display:flex;background:rgba(255,255,255,.12)}
+.hc-climate .seg button{flex:1;padding:0;color:rgba(255,255,255,.8);min-height:52px;font-size:16px}
+.hc-climate .seg button.is-on{background:#fff;color:#111}
+.hc-doors .label{justify-content:space-between;margin-bottom:4px}
+.hc-doors .label b{color:var(--ink)}
+.hc-door{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;border-top:1px solid var(--line)}
+.hc-door span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc-door small{font-size:15px;font-weight:700;color:var(--mute)}
+.hc-door.is-warn small{padding:4px 10px;border-radius:999px;background:#FF9F1C;color:#111}
+.hc-door:active{background:var(--paper-2)}
+.sheet-p{font-size:21px;line-height:1.35;color:var(--ink-2);margin-bottom:22px}
+.sheet-p b{color:var(--ink)}
+.slide-confirm{position:relative;height:88px;border-radius:999px;background:var(--paper-2);overflow:hidden;touch-action:none}
+.sc-label{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-weight:800;font-stretch:80%;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);padding-left:60px}
+.sc-fill{position:absolute;left:0;top:0;bottom:0;width:88px;border-radius:999px;background:#FF9F1C}
+.sc-knob{position:absolute;left:6px;top:6px;width:76px;height:76px;border-radius:50%;background:var(--ink);color:var(--paper);display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.25);touch-action:none;cursor:grab}
+.hc-lights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-height:430px;overflow-y:auto;scrollbar-width:none;margin-bottom:20px}
+.hc-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hc-opts button{min-height:76px;padding:0 12px;border-radius:16px;background:var(--card);font-size:20px;font-weight:700;text-align:center}
+.hc-opts button.is-on{background:var(--ink);color:var(--paper)}
+.hc-pad{display:grid;grid-template-columns:repeat(3,112px);gap:12px;justify-content:center}
+.hc-pad button{height:84px;border-radius:20px;background:var(--card);font-size:36px;font-weight:800;font-stretch:75%;display:grid;place-items:center}
+.hc-pad button:active{background:var(--line)}
+.hc-pad button.is-go{background:var(--ink);color:var(--paper)}
+.hc-pad[data-busy] button{opacity:.4;pointer-events:none}
+.hc-pin{height:46px;display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:16px;font-size:19px;color:var(--ink-2)}
+.hc-pin i{width:16px;height:16px;border-radius:50%;background:var(--ink)}
+.hc-pin.is-bad{color:var(--alert);font-weight:800}
 `;
 
 class HomeHQCard extends HTMLElement {
@@ -464,7 +575,8 @@ class HomeHQCard extends HTMLElement {
     const view = config.view || 'today';
     if (view === 'embed' && !config.card && !config.ingress) throw new Error('home-hq-card: view embed needs a card (or ingress: an app slug)');
     if (view === 'photos' && !config.album) throw new Error('home-hq-card: view photos needs album (the iCloud Shared Album photos sensor)');
-    if (!['shopping', 'embed', 'photos', 'music'].includes(view) && (!config.people || !config.people.length)) throw new Error('home-hq-card: define at least one entry under people');
+    if (view === 'home' && !(config.rooms || []).some(r => (r.controls || []).length)) throw new Error('home-hq-card: view home needs rooms, each with a list of controls');
+    if (!['shopping', 'embed', 'photos', 'music', 'home'].includes(view) && (!config.people || !config.people.length)) throw new Error('home-hq-card: define at least one entry under people');
     this._config = config;
     this._view = view;
     this._people = (config.people || []).map((p, i) => ({
@@ -502,6 +614,7 @@ class HomeHQCard extends HTMLElement {
     const c = this._config, ids = [c.weather, c.photo, c.lock, c.climate, c.album, c.photo_album];
     this._lists.forEach(l => ids.push(l.entity));
     if (this._view === 'music' && this._hass) ids.push(...this._muAll());
+    if (this._view === 'home') ids.push(...this._hcIds());
     this._lanes().forEach(p => {
       ids.push(p.person, p.chores, p.stars, p.helper);
       const h = p.helper && this._hass && this._hass.states[p.helper];
@@ -542,6 +655,7 @@ class HomeHQCard extends HTMLElement {
     if (this._view === 'chores') { v.innerHTML = '<div class="tasks"></div>'; return; }
     if (this._view === 'photos') { this._mountPhotos(v); return; }
     if (this._view === 'music') { this._mountMusic(v); return; }
+    if (this._view === 'home') { this._hcInit(); this._mountHome(v); return; }
     if (this._view === 'shopping') {
       v.innerHTML = `<div class="shop"><header class="s-head"><div><div class="label">Shared list</div><h1 class="serif">Shopping</h1></div><div class="s-count"></div><div class="seg s-stores"></div></header>
         <div class="s-list"></div><aside class="s-side"><div class="s-add"><label class="s-input-wrap">${icon('plus', 30)}<input class="s-input" placeholder="Add an item…" autocomplete="off" enterkeyhint="done"></label></div><div class="s-suggest"></div></aside></div>`;
@@ -604,13 +718,13 @@ class HomeHQCard extends HTMLElement {
     };
   }
   connectedCallback() {
-    this._tick = setInterval(() => this._minute(), 15000);
+    this._tick = setInterval(() => { this._minute(); if (this._view === 'home') this._hcIdle(); }, 15000);
     this._slow = setInterval(() => this._fetchAll(), (this._config && this._config.refresh_minutes || 5) * 60000);
     if (this._config && this._config.photo_album) { clearInterval(this._tileT); this._tileT = setInterval(() => this._nextTilePhoto(), Math.max(5, this._config.photo_seconds || 30) * 1000); }
     if (this._hass) { this._fetchAll(); this._fit(); }
     else setTimeout(() => this._hass && this._fetchAll(), 500);
   }
-  disconnectedCallback() { clearInterval(this._tick); clearInterval(this._slow); clearInterval(this._tileT); clearInterval(this._muT); clearInterval(this._ingT); if (this._ph) { clearTimeout(this._ph.timer); this._ph.playing = false; } }
+  disconnectedCallback() { if (this._view === 'home') this._hcLeave(); clearInterval(this._tick); clearInterval(this._slow); clearInterval(this._tileT); clearInterval(this._muT); clearInterval(this._ingT); if (this._ph) { clearTimeout(this._ph.timer); this._ph.playing = false; } }
   // Fill from the card's top edge to the bottom of the window, whether or not HA's header is showing.
   _fitHeight() {
     if (this._config && this._config.height) { this.style.height = this._config.height; return; }
@@ -645,6 +759,7 @@ class HomeHQCard extends HTMLElement {
     if (this._view === 'today') { this._fetchEvents(); this._fetchWeather(); }
     if (this._view === 'photos') { this._fetchPhotos(); return; }
     if (this._view === 'music') { this._fetchMusicLib(); return; }
+    if (this._view === 'home') return;
     this._fetchShopping();
   }
   async _fetchEvents() {
@@ -1143,6 +1258,399 @@ class HomeHQCard extends HTMLElement {
       this._muSaveHidden(); box.innerHTML = rows(); this._paintMusic();
     });
   }
+  // ---------------------------------------------------------------- home controls (view: home)
+  // Rooms down the left, the chosen room's controls in the middle, whole-house things on the right.
+  // Lights, fans and blinds: tap to toggle, drag sideways to set. Unlocking, arming and routines: hold.
+  // Garage doors: slide to confirm. Disarming: the alarm's own code when it asks for one, otherwise slide.
+  _hcInit() {
+    if (this._hc) return;
+    const h = this._hass, kinds = { light: 'light', switch: 'switch', fan: 'fan', lock: 'lock', media_player: 'tv', select: 'select', input_select: 'select', script: 'run', scene: 'run', button: 'run', input_button: 'run', input_boolean: 'switch' };
+    const rooms = (this._config.rooms || []).map((r, ri) => ({
+      id: 'r' + ri, name: r.name || 'Room', devs: (r.controls || []).map((c, ci) => {
+        if (typeof c === 'string') c = { entity: c };
+        const ids = [].concat(c.entity), dom = String(ids[0]).split('.')[0], s = h.states[ids[0]];
+        const garage = dom === 'cover' && s && ['garage', 'gate', 'door'].includes(s.attributes.device_class);
+        const type = c.type || (dom === 'cover' ? (garage ? 'garage' : 'blind') : kinds[dom] || 'switch');
+        return { id: `r${ri}c${ci}`, room: 'r' + ri, ids, type, cfg: c, name: c.name || (s && s.attributes.friendly_name) || ids[0] };
+      })
+    }));
+    const first = rooms.find(r => r.name === this._config.default_room) || rooms[0];
+    this._hc = { rooms, devs: [].concat(...rooms.map(r => r.devs)), first: first.id, room: first.id, opt: {}, last: {}, temp: null, pin: '', bad: 0 };
+  }
+  _hcIds() {
+    const c = this._config;
+    return [c.alarm, c.climate, ...[].concat(...(c.rooms || []).map(r => [].concat(...(r.controls || []).map(x => typeof x === 'string' ? [x] : [].concat(x.entity)))))].filter(Boolean);
+  }
+  // One control's current picture: real states, with any just-sent change laid on top until the device catches up.
+  _hcRead(def) {
+    const h = this._hass, c = def.cfg, all = def.ids.map(id => h.states[id]), live = all.filter(s => s && s.state !== 'unavailable'), s = live[0], a = s ? s.attributes : {};
+    const d = { ...def, offline: !live.length && !(c.asleep_when_unavailable && all.some(Boolean)), state: s ? s.state : 'off', on: live.some(x => x.state === 'on'), slide: false };
+    if (d.type === 'light' || d.type === 'switch') {
+      const lit = live.filter(x => x.state === 'on'), dims = live.filter(x => (x.attributes.supported_color_modes || []).some(m => m !== 'onoff'));
+      d.slide = d.type === 'light' && c.dim !== false && dims.length > 0;
+      const lv = lit.filter(x => x.attributes.brightness != null).map(x => x.attributes.brightness / 2.55);
+      d.level = !d.on ? 0 : lv.length ? Math.max(1, Math.round(lv.reduce((p, q) => p + q, 0) / lv.length)) : 100;
+    }
+    if (d.type === 'fan') { d.step = a.percentage_step || 100; d.level = d.on ? Math.round(a.percentage != null ? a.percentage : 100) : 0; d.slide = c.dim !== false && a.percentage != null && d.step < 100; }
+    if (d.type === 'blind') { const ps = live.map(x => x.attributes.current_position).filter(p => p != null); d.level = ps.length ? Math.round(ps.reduce((p, q) => p + q, 0) / ps.length) : (d.state === 'closed' ? 0 : 100); d.on = d.level > 0; d.slide = ps.length > 0; }
+    if (d.type === 'tv') { d.on = !!s && !['off', 'standby', 'unknown'].includes(s.state); d.sub = d.on ? (a.app_name || a.source || '') : ''; }
+    const o = this._hc.opt[def.id];
+    if (o) {
+      if (o.met(d)) { o.ok = true; delete this._hc.opt[def.id]; }
+      else if (Date.now() > o.until) delete this._hc.opt[def.id];
+      else { Object.assign(d, o.patch); d.pend = true; }
+    }
+    d.secure = d.type === 'lock' ? d.state === 'locked' : d.type === 'garage' ? d.state === 'closed' : true;
+    return d;
+  }
+  _hcDev(id) { const def = this._hc.devs.find(x => x.id === id); return def && this._hcRead(def); }
+  _hcCount(devs) { return devs.filter(d => d.type === 'light' && d.on).length; }
+  // Call services once per domain, so a tile can hold several entities.
+  _hcSend(ids, service, data) {
+    const by = {}; ids.forEach(id => { const k = id.split('.')[0]; (by[k] = by[k] || []).push(id); });
+    return Promise.all(Object.keys(by).map(k => this._call(k, service, { entity_id: by[k], ...(data || {}) })));
+  }
+  // Show the change at once, send it, and say so if the device never follows.
+  _hcSet(d, patch, met, ms, send, quiet) {
+    const opt = this._hc.opt, o = { patch, met, until: Date.now() + ms };
+    if (opt[d.id]) opt[d.id].ok = true; // a newer change replaces the one still waiting
+    opt[d.id] = o;
+    this._paint();
+    send().catch(e => { if (o.ok) return; o.ok = true; if (opt[d.id] === o) delete opt[d.id]; this._paint(); this._fail(`change ${esc(d.name)}`, e); });
+    setTimeout(() => {
+      if (o.ok) return;
+      if (opt[d.id] === o) delete opt[d.id];
+      this._paint();
+      if (!quiet && !met(this._hcDev(d.id))) this._toast(`<b>${esc(d.name)}</b> hasn’t answered. It may be offline.`, { tone: 'error', icon: 'bolt' });
+    }, ms + 50);
+  }
+  _hcOnOff(d, on) {
+    const c = d.cfg, act = on ? c.on_action : c.off_action, slow = d.type === 'tv';
+    const send = () => act ? this._call(act.split('.')[0], act.startsWith('script.') || act.startsWith('scene.') ? 'turn_on' : act.split('.')[1], act.startsWith('script.') || act.startsWith('scene.') ? { entity_id: act } : { entity_id: d.ids }) : this._hcSend(d.ids, on ? 'turn_on' : 'turn_off');
+    const patch = { on, state: on ? 'on' : 'off' };
+    if (d.type === 'light' || d.type === 'fan') { if (!on) patch.level = 0; else patch.level = this._hc.last[d.id] || 100; }
+    this._hcSet(d, patch, x => x.on === on, slow ? (act ? 75000 : 20000) : 6000, send);
+  }
+  _hcLevel(d, lvl) {
+    if (d.type === 'blind') return this._hcSet(d, { level: lvl, on: lvl > 0 }, x => Math.abs(x.level - lvl) <= 3, 40000, () => this._hcSend(d.ids, 'set_cover_position', { position: lvl }), true);
+    if (!lvl) return this._hcOnOff(d, false);
+    const near = x => x.on && Math.abs(x.level - lvl) <= (d.type === 'fan' ? d.step / 2 : 2);
+    if (d.type === 'fan') return this._hcSet(d, { level: lvl, on: true }, near, 6000, () => this._hcSend(d.ids, 'set_percentage', { percentage: lvl }), true);
+    this._hcSet(d, { level: lvl, on: true }, near, 6000, () => this._hcSend(d.ids, 'turn_on', { brightness_pct: lvl }), true);
+  }
+  _hcTap(d) {
+    if (d.offline) return this._toast(`<b>${esc(d.name)}</b> is offline right now`, { icon: 'bolt', ms: 3000 });
+    if (d.type === 'blind') {
+      const open = d.level > 0 ? 0 : 100;
+      return this._hcSet(d, { level: open, on: open > 0 }, x => Math.abs(x.level - open) <= 3, 40000, () => this._hcSend(d.ids, open ? 'open_cover' : 'close_cover'), true);
+    }
+    if (d.type === 'garage') return this._hcGarage(d);
+    if (d.type === 'select') return this._hcSelect(d);
+    if (d.type === 'lock') { if (d.pend) return; return this._hcSet(d, { state: 'locking' }, x => x.state === 'locked', 20000, () => this._hcSend(d.ids, 'lock')); }
+    this._hcOnOff(d, !d.on);
+  }
+  // A one-second hold finished.
+  _hcHeld(key, d) {
+    if (key.startsWith('arm:')) return this._hcArm(key.slice(4));
+    if (!d) return;
+    if (d.type === 'lock') return this._hcSet(d, { state: 'unlocking' }, x => x.state === 'unlocked' || x.state === 'open', 20000, () => this._hcSend(d.ids, 'unlock'));
+    if (d.type === 'run') {
+      const id = d.ids[0], dom = id.split('.')[0];
+      this._call(dom, dom === 'button' || dom === 'input_button' ? 'press' : 'turn_on', { entity_id: id })
+        .then(() => this._toast(`<b>${esc(d.name)}</b> started`, { icon: 'check', ms: 3500 })).catch(e => this._fail(`start ${esc(d.name)}`, e));
+    }
+  }
+  _hcHint(key, d) {
+    if (key.startsWith('arm:')) return 'Hold for a second to arm';
+    return d.type === 'lock' ? `Hold for a second to unlock <b>${esc(d.name)}</b>` : `Hold for a second to start <b>${esc(d.name)}</b>`;
+  }
+  _hcTile(d) {
+    const ring = '<svg class="hold-ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/></svg>';
+    let cls = '', st = '', num = false, ic = { light: 'bulb', switch: 'power', fan: 'fan', blind: 'blinds', lock: d.state === 'unlocked' || d.state === 'open' ? 'unlock' : 'lock', garage: 'garage', tv: 'tv', select: 'star', run: 'play' }[d.type], hold = '';
+    if (d.type === 'light' || d.type === 'fan') {
+      num = d.slide && d.on; st = !d.on ? 'Off' : !d.slide ? 'On' : d.type === 'fan' ? `Speed ${Math.max(1, Math.round(d.level / d.step))}` : d.level + '%';
+      cls = d.on ? ' is-on' : ' is-idle';
+    } else if (d.type === 'blind') { num = d.on && d.level < 100; st = d.level === 0 ? 'Closed' : d.level >= 100 ? 'Open' : d.level + '%'; cls = d.on ? ' is-on' : ' is-idle'; }
+    else if (d.type === 'switch') { st = d.on ? 'On' : 'Off'; cls = d.on ? ' is-on' : ' is-idle'; }
+    else if (d.type === 'tv') { st = (d.on ? 'On' : 'Off') + (d.sub ? `<small>${esc(d.sub)}</small>` : ''); cls = d.on ? ' is-on' : ' is-idle'; }
+    else if (d.type === 'select') { st = esc(d.state); }
+    else if (d.type === 'run') { hold = 'run'; st = d.on ? 'Running…' : '<small>Hold to start</small>'; }
+    else if (d.type === 'lock') {
+      const lab = { locked: 'Locked', unlocked: 'Unlocked', open: 'Open', locking: 'Locking…', unlocking: 'Unlocking…', jammed: 'Jammed' }[d.state] || 'No status';
+      const can = !['unlocked', 'open', 'locking', 'unlocking'].includes(d.state);
+      if (can) hold = 'unlock';
+      st = lab + (can ? '<small>Hold to unlock</small>' : /ing$/.test(d.state) ? '' : '<small>Tap to lock</small>');
+      cls = ['unlocked', 'open', 'jammed'].includes(d.state) ? ' is-warn' : '';
+    } else if (d.type === 'garage') {
+      const lab = { closed: 'Closed', open: 'Open', opening: 'Opening…', closing: 'Closing…' }[d.state] || 'No status';
+      st = lab + (d.state === 'closed' ? '<small>Tap to open</small>' : d.state === 'open' ? '<small>Tap to close</small>' : '');
+      cls = d.state === 'closed' ? '' : /ing$/.test(d.state) ? ' is-moving' : d.state === 'open' ? ' is-warn' : '';
+    }
+    if (d.offline) { st = 'Offline'; num = false; cls = ' is-off'; hold = ''; }
+    const slide = ['light', 'fan', 'blind'].includes(d.type) && !d.offline;
+    return `<button class="tile tile--${d.type}${cls}" data-dev="${d.id}"${hold ? ` data-hold="${hold}"` : ''}${slide ? ` style="--lvl:${d.on ? d.level : 0}%"` : ''}>${slide ? '<span class="tile-fill"></span>' : ''}${hold ? ring : d.pend ? '<i class="pend"></i>' : ''}<span class="tile-icon">${d.cfg.icon ? (ICONS[d.cfg.icon] ? icon(d.cfg.icon, 28) : `<ha-icon icon="${esc(d.cfg.icon)}"></ha-icon>`) : icon(ic, 28)}</span><span class="tile-name">${esc(d.name)}</span><span class="tile-state${num ? ' num' : ''}">${st}</span></button>`;
+  }
+  _mountHome(v) {
+    v.classList.add('view--home');
+    v.innerHTML = `<div class="hc"><nav class="hc-nav"><button class="hc-sum" data-hc="lights"></button><div class="hc-rooms"></div></nav>
+      <section class="hc-main"><header class="hc-head"></header><div class="hc-grid"></div></section>
+      <aside class="hc-side">${this._config.alarm ? '<div class="hc-alarm"></div>' : ''}${this._config.climate ? '<div class="hc-climate"></div>' : ''}<div class="hc-doors"></div></aside></div>`;
+    const st = this._$('.stage');
+    st.addEventListener('pointerdown', e => this._hcDown(e));
+    st.addEventListener('pointermove', e => this._hcMove(e));
+    st.addEventListener('pointerup', e => this._hcUp(e));
+    st.addEventListener('pointercancel', e => this._hcCancel(e));
+    st.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  _hcHtml(sel, html) { const el = this._$(sel); if (el && el._h !== html) { el._h = html; el.innerHTML = html; } }
+  _paintHome() {
+    if (!this._hc || !this._$('.hc')) return;
+    const hc = this._hc, devs = hc.devs.map(x => this._hcRead(x));
+    devs.forEach(d => { if ((d.type === 'light' || d.type === 'fan') && d.on && !d.pend) hc.last[d.id] = d.level; });
+    // The alarm code sheet closes itself once somebody else has disarmed.
+    if (hc.padFor === 'disarm' && (this._hcAlarm() || {}).state === 'disarmed' && !hc.busy) this._hcClosePad();
+    if (hc.g && !hc.g.arm) return; // never redraw under a finger
+    const lit = this._hcCount(devs), litRooms = hc.rooms.filter(r => this._hcCount(devs.filter(d => d.room === r.id))).length;
+    const sum = this._$('.hc-sum');
+    sum.classList.toggle('is-on', lit > 0);
+    this._hcHtml('.hc-sum', `<span class="label">Lights</span><b class="num">${lit || 'All off'}${lit ? `<small>on in ${litRooms} room${litRooms === 1 ? '' : 's'}</small>` : ''}</b>`);
+    this._hcHtml('.hc-rooms', hc.rooms.map(r => {
+      const list = devs.filter(d => d.room === r.id), n = this._hcCount(list), open = list.filter(d => !d.offline && !d.secure && !['unknown', 'unavailable'].includes(d.state));
+      const tag = open.length ? `<small class="is-warn">${open.some(d => d.type === 'garage') ? 'Open' : 'Unlocked'}</small>` : n ? `<small class="is-lit">${n} on</small>` : '';
+      return `<button class="hc-room${r.id === hc.room ? ' is-sel' : ''}" data-hc="room" data-room="${r.id}"><b>${esc(r.name)}</b>${tag}</button>`;
+    }).join(''));
+    const room = hc.rooms.find(r => r.id === hc.room), here = devs.filter(d => d.room === hc.room), on = this._hcCount(here);
+    this._hcHtml('.hc-head', `<div><div class="label">Home controls</div><h1 class="serif${room.name.length > 14 ? ' is-long' : ''}">${esc(room.name)}</h1></div>${on ? `<button class="btn" data-hc="room-off">${icon('bulb', 22)}Lights off</button>` : ''}`);
+    const grid = this._$('.hc-grid');
+    if (grid._room !== hc.room) { grid._room = hc.room; grid.innerHTML = here.map(d => this._hcTile(d)).join(''); grid.scrollTop = 0; }
+    this._$$('[data-dev]').forEach(el => {
+      const d = devs.find(x => x.id === el.dataset.dev), html = this._hcTile(d);
+      if (el._h === html) return;
+      const t = document.createElement('div'); t.innerHTML = html; t.firstChild._h = html; el.replaceWith(t.firstChild);
+    });
+    if (this._config.alarm && !hc.g) this._paintAlarm();
+    if (this._config.climate) this._paintClimate();
+    const doors = devs.filter(d => (d.type === 'lock' || d.type === 'garage') && d.cfg.door !== false), bad = doors.filter(d => !d.secure);
+    const word = { locked: 'Locked', unlocked: 'Unlocked', closed: 'Closed', open: 'Open', jammed: 'Jammed', opening: 'Opening…', closing: 'Closing…', locking: 'Locking…', unlocking: 'Unlocking…' };
+    this._$('.hc-doors').style.display = doors.length ? '' : 'none';
+    this._hcHtml('.hc-doors', `<div class="label">Doors<b>${bad.length ? '' : 'All secure'}</b></div>${doors.map(d => `<button class="hc-door${d.secure || d.offline || !word[d.state] ? '' : ' is-warn'}" data-hc="room" data-room="${d.room}">${icon(d.type === 'garage' ? 'garage' : d.secure ? 'lock' : 'unlock', 24)}<span>${esc(d.name)}</span><small>${d.offline ? 'Offline' : word[d.state] || 'No status'}</small></button>`).join('')}`);
+  }
+  _hcAlarm() { return this._hass.states[this._config.alarm]; }
+  _paintAlarm() {
+    const s = this._hcAlarm(), box = this._$('.hc-alarm'); if (!box) return;
+    const st = s ? s.state : 'unavailable', f = s ? s.attributes.supported_features || 0 : 0, armed = /^armed|^arming$/.test(st), alert = st === 'triggered' || st === 'pending';
+    box.classList.toggle('is-armed', armed); box.classList.toggle('is-alert', alert);
+    const name = { disarmed: 'Disarmed', armed_home: 'Armed, home', armed_away: 'Armed, away', armed_night: 'Armed, night', armed_vacation: 'Armed, vacation', armed_custom_bypass: 'Armed', arming: 'Arming…', disarming: 'Disarming…', pending: 'Disarm now', triggered: 'Alarm!' }[st] || 'Offline';
+    const ring = '<svg class="hold-ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/></svg>';
+    const modes = [['home', 'Home', 1], ['away', 'Away', 2], ['night', 'Night', 4]].filter(m => f & m[2]);
+    const btns = st === 'disarmed' ? modes.map(m => `<button class="hc-arm" data-hold="arm:${m[0]}">${m[1]}<small>Hold to arm</small>${ring}</button>`).join('')
+      : armed || alert ? '<button class="hc-arm hc-arm--full" data-hc="disarm">Disarm</button>' : '';
+    this._hcHtml('.hc-alarm', `<div class="label">Alarm</div><h2 class="serif">${icon('shield', 32)}${name}</h2>${btns ? `<div class="hc-arms">${btns}</div>` : ''}`);
+  }
+  _hcArm(mode) {
+    const s = this._hcAlarm(); if (!s || s.state !== 'disarmed') return;
+    if (s.attributes.code_arm_required && s.attributes.code_format) return this._hcPad('arm:' + mode);
+    this._call('alarm_control_panel', 'alarm_arm_' + mode, { entity_id: this._config.alarm }).then(() => {
+      setTimeout(() => { const n = this._hcAlarm(); this._toast(n && n.state === 'disarmed' ? 'The alarm did not arm. A door may be open.' : n && n.state === 'arming' ? 'Alarm arming. Time to head out.' : 'Alarm armed', { icon: 'shield', ms: 5000, tone: n && n.state === 'disarmed' ? 'error' : '' }); }, 2500);
+    }).catch(e => this._fail('arm the alarm', e));
+  }
+  _hcDisarm() {
+    const s = this._hcAlarm(); if (!s) return;
+    if (!s.attributes.code_format) return this._hcSlide({ label: 'Alarm', title: 'Disarm the alarm?', text: 'Slide all the way across to turn it off.', go: 'disarm', icon: 'shield', done: () => this._call('alarm_control_panel', 'alarm_disarm', { entity_id: this._config.alarm }).catch(e => this._fail('disarm the alarm', e)) });
+    // A text code needs a real keyboard, so hand that case to Home Assistant's own dialog.
+    if (s.attributes.code_format !== 'number') return this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId: this._config.alarm } }));
+    this._hcPad('disarm');
+  }
+  // Number pad. The code lives only in memory while the sheet is open, and Home Assistant's alarm decides if it is right.
+  _hcPad(what) {
+    const hc = this._hc; hc.pin = ''; hc.busy = false;
+    const keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-hc="key" data-k="${n}" class="num">${n}</button>`).join('');
+    hc.close = this._sheet(`<div class="sheet-pad"><div class="label">Alarm</div><h2 class="serif sheet-h">Enter the code to ${what === 'disarm' ? 'disarm' : 'arm'}</h2><div class="hc-pin"></div>
+      <div class="hc-pad">${keys}<button data-hc="key" data-k="back" aria-label="Delete">${icon('back', 32)}</button><button data-hc="key" data-k="0" class="num">0</button><button data-hc="key" data-k="go" class="is-go" aria-label="Done">${icon('check', 36)}</button></div></div>`, () => {}, () => { hc.pin = ''; hc.padFor = null; hc.close = null; clearTimeout(hc.padT); });
+    hc.padFor = what; this._hcPinDots();
+  }
+  _hcClosePad() { const c = this._hc.close; if (c) c(); }
+  _hcPinDots(msg) {
+    const hc = this._hc, el = this._$('.hc-pin'); if (!el) return;
+    el.classList.toggle('is-bad', !!msg);
+    el.innerHTML = msg || (hc.pin ? '<i></i>'.repeat(hc.pin.length) : 'Tap your code, then the check mark');
+    clearTimeout(hc.padT); hc.padT = setTimeout(() => this._hcClosePad(), 30000);
+  }
+  async _hcKey(k) {
+    const hc = this._hc; if (hc.busy || !hc.padFor) return;
+    if (hc.lockout && Date.now() < hc.lockout) return this._hcPinDots('Too many tries. Wait a minute.');
+    if (k === 'back') hc.pin = hc.pin.slice(0, -1);
+    else if (k !== 'go') { if (hc.pin.length < 12) hc.pin += k; }
+    else if (hc.pin) {
+      const what = hc.padFor, code = hc.pin, pad = this._$('.hc-pad'), want = () => { const s = (this._hcAlarm() || {}).state; return what === 'disarm' ? s === 'disarmed' : s !== 'disarmed'; };
+      hc.pin = ''; hc.busy = true; if (pad) pad.dataset.busy = '1';
+      this._hcPinDots(); this._$('.hc-pin').textContent = 'Checking…';
+      try { await this._hass.callService('alarm_control_panel', what === 'disarm' ? 'alarm_disarm' : 'alarm_arm_' + what.slice(4), { entity_id: this._config.alarm, code }, undefined, false); } catch (e) { /* a wrong code can come back as an error; the state below decides */ }
+      for (let i = 0; i < 16 && !want(); i++) await new Promise(r => setTimeout(r, 250));
+      hc.busy = false; if (pad) delete pad.dataset.busy;
+      if (want()) { hc.bad = 0; this._hcClosePad(); return this._toast(what === 'disarm' ? 'Alarm disarmed' : 'Alarm arming', { icon: 'shield', ms: 3500 }); }
+      if (++hc.bad >= 5) { hc.bad = 0; hc.lockout = Date.now() + 60000; }
+      return this._hcPinDots('That code didn’t work');
+    }
+    this._hcPinDots();
+  }
+  _paintClimate() {
+    const s = this._hass.states[this._config.climate], hc = this._hc, box = this._$('.hc-climate'); if (!box) return;
+    if (!s || s.state === 'unavailable') return this._hcHtml('.hc-climate', '<div class="label label--light">Climate</div><h2 class="serif" style="font-size:38px">Offline</h2>');
+    const a = s.attributes, t = this._hcTarget(s), off = s.state === 'off' || !t;
+    const verb = off ? 'Off' : { cooling: 'Cooling', heating: 'Heating', preheating: 'Heating', idle: 'Holding', fan: 'Fan', drying: 'Drying' }[a.hvac_action] || 'On';
+    const f = x => String(Math.round(x * 10) / 10), lab = { heat: 'Heat', cool: 'Cool', heat_cool: 'Auto', auto: 'Auto', off: 'Off' };
+    const modes = ['heat', 'cool', 'heat_cool', 'auto', 'off'].filter(m => (a.hvac_modes || []).includes(m)).filter((m, i, l) => !(m === 'auto' && l.includes('heat_cool')));
+    this._hcHtml('.hc-climate', `<div class="label label--light">Climate</div>
+      <div class="th-main"><button class="th-btn" data-hc="temp" data-by="-1" aria-label="Cooler"${off ? ' disabled' : ''}>${icon('minus', 34)}</button>
+      <div class="th-set"><span class="num${t && t.low != null ? ' is-range' : ''}">${off ? 'Off' : t.low != null ? `${f(t.low)}–${f(t.high)}°` : f(t.temperature) + '°'}</span><small>${off ? 'System' : 'Set to'}</small></div>
+      <button class="th-btn" data-hc="temp" data-by="1" aria-label="Warmer"${off ? ' disabled' : ''}>${icon('plus', 34)}</button></div>
+      <div class="th-now"><span><b class="num">${a.current_temperature != null ? f(a.current_temperature) + '°' : '–'}</b> inside</span><span class="th-verb th-verb--${verb.toLowerCase()}">${verb}</span>${a.current_humidity != null ? `<span><b class="num">${Math.round(a.current_humidity)}%</b> humid</span>` : ''}</div>
+      <div class="seg">${modes.map(m => `<button class="${s.state === m ? 'is-on' : ''}" data-hc="mode" data-m="${m}">${lab[m]}</button>`).join('')}</div>`);
+  }
+  _hcTarget(s) {
+    const a = s.attributes, real = a.temperature != null ? { temperature: a.temperature } : a.target_temp_low != null ? { low: a.target_temp_low, high: a.target_temp_high } : null, p = this._hc.temp;
+    if (!p) return real;
+    if (Date.now() > p.until || (real && p.sent && JSON.stringify(real) === JSON.stringify(p.t))) { this._hc.temp = null; return real; }
+    return p.t;
+  }
+  _hcTemp(by) {
+    const s = this._hass.states[this._config.climate], hc = this._hc, t = s && this._hcTarget(s); if (!t || s.state === 'off') return;
+    const a = s.attributes, step = (a.target_temp_step || 1) * by, lo = a.min_temp != null ? a.min_temp : -Infinity, hi = a.max_temp != null ? a.max_temp : Infinity, n = {};
+    if ((t.low != null ? t.low : t.temperature) + step < lo || (t.high != null ? t.high : t.temperature) + step > hi) return;
+    Object.keys(t).forEach(k => { n[k] = t[k] + step; });
+    clearTimeout(hc.tempT);
+    const p = hc.temp = { t: n, until: Date.now() + 9000 };
+    this._paintClimate();
+    // Wait for the taps to stop, then send one change.
+    hc.tempT = setTimeout(() => {
+      p.sent = true;
+      this._call('climate', 'set_temperature', n.low != null ? { entity_id: this._config.climate, target_temp_low: n.low, target_temp_high: n.high } : { entity_id: this._config.climate, temperature: n.temperature })
+        .catch(e => { hc.temp = null; this._paint(); this._fail('set the temperature', e); });
+      setTimeout(() => this._paint(), 8500);
+    }, 900);
+  }
+  _hcMode(m) {
+    const s = this._hass.states[this._config.climate], was = s && s.state; if (!s || was === m) return;
+    this._hc.temp = null; clearTimeout(this._hc.tempT);
+    const set = x => this._call('climate', 'set_hvac_mode', { entity_id: this._config.climate, hvac_mode: x }).catch(e => this._fail('change the thermostat', e));
+    set(m); this._toast(`Thermostat set to <b>${{ heat: 'Heat', cool: 'Cool', off: 'Off' }[m] || 'Auto'}</b>`, { icon: 'thermo', ms: 7000, undo: () => set(was) });
+  }
+  _hcGarage(d) {
+    if (d.pend || /ing$/.test(d.state)) return this._toast(`<b>${esc(d.name)}</b> is moving`, { icon: 'garage', ms: 2500 });
+    if (!['open', 'closed'].includes(d.state)) return this._toast(`<b>${esc(d.name)}</b> has no status right now`, { icon: 'garage', ms: 3000 });
+    const open = d.state === 'closed', al = this._config.alarm && this._hcAlarm(), armed = al && /^armed/.test(al.state);
+    this._hcSlide({
+      label: `${esc(d.name)} · ${open ? 'closed' : 'open'} now`, title: open ? 'Open the garage?' : 'Close the garage?', go: open ? 'open' : 'close', icon: 'garage',
+      text: (armed && open ? '<b>The alarm is armed.</b> Disarm it first, or opening this door may set it off. ' : '') + (open ? 'Make sure the driveway is clear.' : 'Make sure nothing is under the door.'),
+      done: () => {
+        const now = this._hcDev(d.id);
+        if (now.state !== d.state) return this._toast(`<b>${esc(d.name)}</b> already moved`, { icon: 'garage', ms: 3000 });
+        this._hcSet(d, { state: open ? 'opening' : 'closing' }, x => (open ? ['opening', 'open'] : ['closing', 'closed']).includes(x.state), 15000, () => this._hcSend(d.ids, open ? 'open_cover' : 'close_cover'));
+      }
+    });
+  }
+  _hcSlide(o) {
+    this._hc.close = this._sheet(`<div class="sheet-pad"><div class="label">${o.label}</div><h2 class="serif sheet-h">${o.title}</h2><p class="sheet-p">${o.text}</p>
+      <div class="slide-confirm"><span class="sc-label">Slide to ${o.go}</span><span class="sc-fill"></span><span class="sc-knob">${icon(o.icon, 30)}</span></div></div>`, () => {}, () => { this._hc.close = null; });
+    const track = this._$('.slide-confirm'), knob = this._$('.sc-knob'), fill = this._$('.sc-fill'), close = this._hc.close;
+    let sx = null, x = 0, max = 1;
+    const put = v => { x = v; knob.style.transform = v ? `translateX(${v}px)` : ''; fill.style.width = v ? (v + 82) + 'px' : ''; };
+    knob.addEventListener('pointerdown', e => { sx = e.clientX; max = track.clientWidth - 88; try { knob.setPointerCapture(e.pointerId); } catch (err) { /* no capture */ } });
+    knob.addEventListener('pointermove', e => { if (sx != null) put(Math.max(0, Math.min(max, (e.clientX - sx) / (this._scale || 1)))); });
+    knob.addEventListener('pointercancel', () => { sx = null; put(0); });
+    knob.addEventListener('pointerup', () => { if (sx == null) return; sx = null; if (x >= max - 6) { close(); o.done(); } else put(0); });
+  }
+  _hcSelect(d) {
+    const s = this._hass.states[d.ids[0]], opts = (s && s.attributes.options) || [];
+    this._hc.close = this._sheet(`<div class="sheet-pad"><div class="label">${esc(this._hc.rooms.find(r => r.id === d.room).name)}</div><h2 class="serif sheet-h">${esc(d.name)}</h2><div class="hc-opts">${opts.map((o, i) => `<button class="${o === d.state ? 'is-on' : ''}" data-pick="${i}">${esc(o)}</button>`).join('')}</div></div>`, i => {
+      const o = opts[+i]; this._hcSet(d, { state: o }, x => x.state === o, 6000, () => this._hcSend(d.ids, 'select_option', { option: o }));
+    }, () => { this._hc.close = null; });
+  }
+  _hcLights() {
+    const on = this._hc.devs.map(x => this._hcRead(x)).filter(d => d.type === 'light' && d.on);
+    if (!on.length) return this._toast('Every light is already off', { icon: 'bulb', ms: 2500 });
+    const named = on.map(d => { const r = this._hc.rooms.find(x => x.id === d.room).name; return `<div><div class="label" style="margin:0 0 6px 4px">${esc(r)}</div>${this._hcTile(d)}</div>`; }).join('');
+    this._hc.close = this._sheet(`<div class="sheet-pad"><div class="label">Lights that are on</div><h2 class="serif sheet-h">Lights</h2><div class="hc-lights">${named}</div><button class="btn btn--solid" data-hc="all-off">Turn everything off</button></div>`, () => {}, () => { this._hc.close = null; });
+  }
+  _hcAllOff(list) {
+    const on = list.filter(d => d.type === 'light' && d.on && !d.offline); if (!on.length) return;
+    const lv = on.map(d => [d, d.level]);
+    on.forEach(d => { this._hc.opt[d.id] = { patch: { on: false, level: 0, state: 'off' }, met: x => !x.on, until: Date.now() + 6000 }; });
+    this._paint(); setTimeout(() => this._paint(), 6100);
+    // Leave out members of a group that were off already, so undo cannot light them.
+    const lit = [].concat(...on.map(d => d.ids.filter(id => (this._hass.states[id] || {}).state === 'on')));
+    this._hcSend(lit, 'turn_off').catch(e => { on.forEach(d => delete this._hc.opt[d.id]); this._paint(); this._fail('turn the lights off', e); });
+    this._toast(`Turned off ${on.length} light${on.length === 1 ? '' : 's'}`, {
+      icon: 'bulb', ms: 8000, undo: () => lv.forEach(([d, l]) => {
+        const ids = d.ids.filter(id => lit.includes(id));
+        this._hcSet(d, { on: true, level: l, state: 'on' }, x => x.on, 6000, () => this._hcSend(ids, 'turn_on', d.slide ? { brightness_pct: l } : {}));
+      })
+    });
+  }
+  _hcClick(t) {
+    const k = t.dataset.hc, hc = this._hc;
+    if (k === 'room') { hc.room = t.dataset.room; return this._paint(); }
+    if (k === 'lights') return this._hcLights();
+    if (k === 'all-off') { this._hcClosePad(); return this._hcAllOff(hc.devs.map(x => this._hcRead(x))); }
+    if (k === 'room-off') return this._hcAllOff(hc.devs.filter(d => d.room === hc.room).map(x => this._hcRead(x)));
+    if (k === 'disarm') return this._hcDisarm();
+    if (k === 'key') return this._hcKey(t.dataset.k);
+    if (k === 'temp') return this._hcTemp(+t.dataset.by);
+    if (k === 'mode') return this._hcMode(t.dataset.m);
+  }
+  // ---- one finger at a time: tap, drag or hold
+  _hcDown(e) {
+    this._hc.at = Date.now();
+    if (e.button || e.isPrimary === false) return;
+    if (this._hc.g) this._hcEnd();
+    const hold = e.target.closest('[data-hold]'), tile = e.target.closest('[data-dev]'), el = hold || tile;
+    if (!el) return;
+    const d = tile && this._hcDev(tile.dataset.dev), g = this._hc.g = { el, d, pid: e.pointerId, x: e.clientX, y: e.clientY, w: el.getBoundingClientRect().width || 1, hold: hold && hold.dataset.hold, arm: !tile };
+    try { el.setPointerCapture(e.pointerId); } catch (err) { /* no capture */ }
+    if (g.hold) {
+      el.classList.add('is-holding');
+      g.t = setTimeout(() => { this._hcEnd(); this._hc.held = { id: d && d.id, at: Date.now() }; this._hcHeld(g.hold, d); }, 1000);
+    }
+  }
+  _hcMove(e) {
+    const g = this._hc.g; if (!g || g.pid !== e.pointerId) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y, k = this._scale || 1;
+    if (g.hold) { if (Math.abs(dx) > 60 * k || Math.abs(dy) > 60 * k) { this._hcEnd(); this._toast(this._hcHint(g.hold, g.d), { icon: 'clock', ms: 2200 }); } return; }
+    if (!g.d || !g.d.slide || g.d.offline) return;
+    if (!g.drag && Math.abs(dx) > 10 * k && Math.abs(dx) > Math.abs(dy)) { g.drag = true; g.el.classList.add('is-drag'); }
+    if (!g.drag) return;
+    let l = Math.max(0, Math.min(100, Math.round((g.d.on ? g.d.level : 0) + dx / g.w * 100)));
+    if (g.d.type === 'fan') l = Math.min(100, Math.round(Math.round(l / g.d.step) * g.d.step));
+    g.lvl = l;
+    // Same markup as a painted tile, so the number under the finger is what gets sent.
+    const t = document.createElement('div'); t.innerHTML = this._hcTile({ ...g.d, on: l > 0, level: l, pend: false });
+    g.el.style.setProperty('--lvl', l + '%'); g.el.className = t.firstChild.className + ' is-drag';
+    const st = g.el.querySelector('.tile-state'), nt = t.querySelector('.tile-state'); st.className = nt.className; st.innerHTML = nt.innerHTML;
+  }
+  _hcUp(e) {
+    const g = this._hc.g; if (!g || g.pid !== e.pointerId) return;
+    const still = Math.abs(e.clientX - g.x) < 20 * (this._scale || 1) && Math.abs(e.clientY - g.y) < 20 * (this._scale || 1);
+    this._hcEnd();
+    if (g.hold) return this._toast(this._hcHint(g.hold, g.d), { icon: 'clock', ms: 2200 });
+    if (g.drag) return this._hcLevel(g.d, g.lvl);
+    // Straight after a hold, a bounce on the same tile must not undo it.
+    const h = this._hc.held;
+    if (still && g.d && !(h && h.id === g.d.id && Date.now() - h.at < 800)) this._hcTap(this._hcDev(g.d.id));
+  }
+  _hcCancel(e) { const g = this._hc.g; if (g && g.pid === e.pointerId) this._hcEnd(); }
+  _hcEnd() {
+    const g = this._hc && this._hc.g; if (!g) return;
+    clearTimeout(g.t); g.el.classList.remove('is-holding', 'is-drag'); g.el._h = null; this._hc.g = null; this._paint();
+  }
+  // Back to the first room when nobody has touched the screen for a while.
+  _hcIdle() {
+    const hc = this._hc, wait = (this._config.reset_minutes != null ? this._config.reset_minutes : 3) * 60000;
+    if (!hc || !wait || !hc.at || Date.now() - hc.at < wait) return;
+    hc.at = 0; this._hcClosePad();
+    if (hc.room !== hc.first) { hc.room = hc.first; this._paint(); }
+  }
+  _hcLeave() { if (!this._hc) return; this._hcEnd(); this._hcClosePad(); this._hc.pin = ''; this._hc.room = this._hc.first; this._paint(); }
   // ---------------------------------------------------------------- toasts + sheets
   _toast(html, opts = {}) {
     const box = this._$('.toasts'); if (!box) return;
@@ -1154,14 +1662,17 @@ class HomeHQCard extends HTMLElement {
     this._toastT = setTimeout(kill, opts.ms || 5000);
     if (opts.undo) t.querySelector('.toast-undo').addEventListener('click', e => { e.stopPropagation(); clearTimeout(this._toastT); kill(); opts.undo(); });
   }
-  _sheet(html, onPick) {
+  _sheet(html, onPick, onClose) {
     const layer = this._$('.sheet-layer');
     layer.innerHTML = `<div class="sheet-scrim"></div><div class="sheet"><button class="sheet-x" aria-label="Close">${icon('x', 28)}</button>${html}</div>`;
     requestAnimationFrame(() => layer.classList.add('is-open'));
-    const close = () => { layer.classList.remove('is-open'); setTimeout(() => { layer.innerHTML = ''; }, 250); };
+    const mine = layer.querySelector('.sheet');
+    let gone = false;
+    const close = () => { if (gone) return; gone = true; layer.classList.remove('is-open'); setTimeout(() => { if (mine.isConnected) layer.innerHTML = ''; }, 250); if (onClose) onClose(); };
     layer.querySelector('.sheet-scrim').onclick = close;
     layer.querySelector('.sheet-x').onclick = close;
     layer.querySelector('.sheet').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) { close(); onPick(b.dataset.pick); } });
+    return close;
   }
   _fail(what, err) {
     console.warn('home-hq-card:', what, err);
@@ -1175,6 +1686,7 @@ class HomeHQCard extends HTMLElement {
     let x;
     this._lastX = e.clientX;
     if (this._view === 'music' && t.closest('.music')) return this._muClick(t);
+    if (this._view === 'home' && (x = t.closest('[data-hc]'))) return this._hcClick(x);
     if ((x = t.closest('[data-ph]'))) return this._openPhoto(+x.dataset.ph);
     if ((x = t.closest('[data-pv]'))) return this._photoAct(x.dataset.pv);
     if ((x = t.closest('[data-psort]'))) { this._ph.sort = x.dataset.psort; this._paintPhotoGrid(); return this._paintPhotoHead(); }
@@ -1197,6 +1709,7 @@ class HomeHQCard extends HTMLElement {
     if (this._view === 'embed') return;
     if (this._view === 'photos') return this._paintPhotoHead();
     if (this._view === 'music') return this._paintMusic();
+    if (this._view === 'home') return this._paintHome();
     if (this._view === 'chores') return this._paintChores();
     if (this._view === 'shopping') { this._paintShopHead(); this._paintList(); this._paintSuggest(); return; }
     const $ = this._$;
@@ -1520,5 +2033,5 @@ class HomeHQCard extends HTMLElement {
 const CSS_ESC = s => String(s).replace(/["\\]/g, '\\$&');
 if (!customElements.get('home-hq-card')) customElements.define('home-hq-card', HomeHQCard);
 window.customCards = window.customCards || [];
-window.customCards.push({ type: 'home-hq-card', name: 'Home HQ', description: 'Family wall dashboard screens (Today, Chores, Shopping, Photos, Music) inspired by wesbos/photo-frame-dashboard' });
+window.customCards.push({ type: 'home-hq-card', name: 'Home HQ', description: 'Family wall dashboard screens (Today, Home controls, Chores, Shopping, Photos, Music) inspired by wesbos/photo-frame-dashboard' });
 console.info('%c HOME-HQ-CARD %c ' + HQ_VERSION, 'background:#111;color:#F2EEE6;font-weight:700', 'color:#111');
