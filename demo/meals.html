@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Home HQ meals demo</title><meta name="viewport" content="width=device-width"><style>html,body{margin:0;height:100%}home-hq-card{--hq-height:100vh}</style></head><body>
+<script src="meals-data.js"></script><script src="../home-hq-card.js"></script>
+<script>
+customElements.define('ha-icon', class extends HTMLElement { connectedCallback() { this.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/></svg>'; } });
+// ?s=full | empty | tonight (tonight open, rest planned) | down | photo
+const s = new URLSearchParams(location.search).get('s') || 'full', full = Meals.full();
+const sim = Meals.makeSim(s === 'empty' ? [] : s === 'tonight' ? full.filter(m => m.mealplan_date !== Meals.day(0)) : full, { delay: 300, planError: s === 'down' ? 'Failed to connect to Mealie' : null });
+const c = document.createElement('home-hq-card');
+c.setConfig({ view: 'meals', mealie_entry: 'demo', nav: ['Today', 'Calendar', 'Chores', 'Shopping', 'Meals', 'Photos', 'Music', 'Home', 'Weather', 'WDW'].map(l => ({ path: '#' + l, icon: 'mdi:x', label: l, active: l === 'Meals' })) });
+if (s === 'photo') { const e = c._mlEntry.bind(c); c._mlEntry = m => Object.assign(e(m), m.entry_type === 'dinner' ? { pic: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400"><rect width="600" height="400" fill="#b5651d"/><circle cx="300" cy="200" r="150" fill="#f3e3c3"/><circle cx="300" cy="200" r="110" fill="#c98b4a"/></svg>') } : {}); }
+document.body.appendChild(c); c.hass = sim.hass;
+</script></body></html>
