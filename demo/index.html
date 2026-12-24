@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Home HQ card demo</title><meta name="viewport" content="width=device-width"><style>html,body{margin:0;height:100%}home-hq-card{--hq-height:100vh}</style></head><body>
+<script src="sim.js"></script><script src="../home-hq-card.js"></script>
+<script>
+customElements.define('ha-icon', class extends HTMLElement { connectedCallback() { this.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/></svg>'; } });
+const dim = b => ({ state: b ? 'on' : 'off', attributes: { supported_color_modes: ['brightness'], brightness: b || null } }), fan = (p, s) => ({ state: p ? 'on' : 'off', attributes: { percentage: p, percentage_step: s } }), sw = o => ({ state: o ? 'on' : 'off', attributes: {} }), tv = (s, a) => ({ state: s, attributes: { device_class: 'tv', app_name: a } }), bl = p => ({ state: p ? 'open' : 'closed', attributes: { current_position: p, device_class: 'curtain' } }), gar = s => ({ state: s, attributes: { device_class: 'garage' } });
+const S = {}, room = (name, list) => ({ name, controls: list.map(([entity, nm, st, x]) => { S[entity] = st; return Object.assign({ entity, name: nm }, x); }) });
+const rooms = [
+  room('Living Room', [['light.a1', 'Floor lamp', dim(127)], ['light.a2', 'Ceiling light', dim(0)], ['fan.a3', 'Ceiling fan', fan(100, 25)], ['media_player.a_tv', 'TV', tv('on', 'Movies')]]),
+  room('Kitchen', [['light.b1', 'Main lights', dim(0)], ['light.b2', 'Island lights', dim(0)]]),
+  room('Dining Room', [['light.c1', 'Dining light', dim(0)]]),
+  room('Playroom', [['light.d1', 'Table lamp', dim(0)], ['fan.d2', 'Ceiling fan', fan(0, 100 / 6)]]),
+  room('Hallway', [['lock.e1', 'Front door', { state: 'locked', attributes: {} }], ['switch.e2', 'Front hallway', sw(1), { type: 'light' }], ['switch.e3', 'Main hallway', sw(0), { type: 'light' }], ['switch.e4', 'Sound machine', sw(1), { icon: 'speaker' }]]),
+  room('Main Bedroom', [['light.f1', 'Bedside lamp 1', dim(127)], ['light.f2', 'Bedside lamp 2', dim(255)], ['light.f3', 'Floor lamp', dim(40)], ['light.f4', 'Ceiling light', dim(0)], ['switch.f5', 'Hall light', sw(0), { type: 'light' }], ['fan.f6', 'Ceiling fan', fan(50, 25)], ['cover.f7', 'Window 1', bl(60)], ['cover.f8', 'Window 2', bl(100)], ['cover.f9', 'Window 3', bl(0)], ['switch.f10', 'Shelf display', sw(0), { icon: 'star' }], ['script.f11', 'Good night', sw(0), { icon: 'moon' }]]),
+  room('Kid One’s Room', [['light.g1', 'Ceiling light', dim(0)], ['fan.g2', 'Ceiling fan', fan(100, 100 / 6)], ['media_player.g3', 'TV', tv('off')], ['input_boolean.g4', 'Bedtime', sw(0), { type: 'run', icon: 'moon' }], ['input_boolean.g5', 'Wake up', sw(0), { type: 'run', icon: 'sun' }]]),
+  room('Kid Two’s Room', [['light.h1', 'Floor lamp', dim(255)], ['light.h2', 'Ceiling light', { state: 'unavailable', attributes: {} }]]),
+  room('Garage', [['cover.i1', 'Door One', gar('closed')], ['cover.i2', 'Door Two', gar('closed')], ['light.i3', 'Sconces', dim(0)]]),
+  room('Outside', [['switch.j1', 'Front porch', sw(1), { type: 'light' }], ['light.j2', 'String lights', dim(0), { dim: false }], ['input_select.j3', 'String light scene', { state: 'Holiday', attributes: { options: ['Fade', 'Pulse', 'Holiday', 'Multi'] } }]])];
+S['alarm_control_panel.x'] = { state: 'disarmed', attributes: { code_format: null, code_arm_required: false, supported_features: 11 } };
+S['climate.x'] = { state: 'cool', attributes: { hvac_modes: ['off', 'cool', 'heat', 'heat_cool'], min_temp: 60, max_temp: 99, target_temp_step: 1, current_temperature: 72, temperature: 72, current_humidity: 52, hvac_action: 'cooling' } };
+window.sim = makeSim(S, { delay: 700, code: '1234' });
+const nav = ['Today', 'Calendar', 'Chores', 'Shopping', 'Photos', 'Music', 'Home', 'Weather', 'WDW'].map(l => ({ path: '', icon: 'mdi:x', label: l, active: l === 'Home' }));
+const c = document.createElement('home-hq-card'); c.setConfig({ view: 'home', alarm: 'alarm_control_panel.x', climate: 'climate.x', rooms, nav, default_room: new URLSearchParams(location.search).get('room') || undefined });
+document.body.appendChild(c); sim.on(h => { c.hass = h; });
+</script></body></html>
